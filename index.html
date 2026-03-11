@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #050505;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLF LABS // Chrono & Conversation</title>
+    
+    <!-- PREVENÇÃO DE FOUC -->
+    <style>
+        :root { color-scheme: dark; }
+        html, body {
+            background-color: #050505 !important;
+            color: #FFFFFF !important;
+            margin: 0; padding: 0;
+            width: 100%; height: 100vh;
+            overflow: hidden;
+        }
+    </style>
+
+    <!-- Tipografia Premium e Ícones -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;700;900&family=JetBrains+Mono:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Motor Tailwind Personalizado -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Outfit"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        wolf: {
+                            base: '#050505',
+                            card: '#0f0f0f',
+                            elevated: '#1a1a1a',
+                            green: '#00e659',    // Verde Cyberpunk
+                            blue: '#00b3ff',     // Azul Interface
+                            textMuted: '#737373',
+                            border: '#1f1f1f',
+                            error: '#ff2a55'
+                        }
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 2.5s ease-in-out infinite alternate',
+                        'float': 'float 5s ease-in-out infinite',
+                        'scanline': 'scanline 8s linear infinite',
+                        'radar': 'radar 4s linear infinite',
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%': { boxShadow: '0 0 10px rgba(0, 230, 89, 0.1)' },
+                            '100%': { boxShadow: '0 0 35px rgba(0, 230, 89, 0.4)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        scanline: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' }
+                        },
+                        radar: {
+                            '0%': { transform: 'rotate(0deg)' },
+                            '100%': { transform: 'rotate(360deg)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Scrollbar Cyberpunk */
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background-color: #1f1f1f; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background-color: #00e659; }
+        ::selection { background-color: #00e659; color: #000000; }
+
+        /* Animações de Entrada */
+        .fade-in-up { animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); filter: blur(5px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+        
+        /* Grelha de Fundo */
+        .bg-grid {
+            background-image: 
+                linear-gradient(to right, rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* Cartões Premium */
+        .glass-panel { background: rgba(10, 10, 10, 0.9); backdrop-filter: blur(15px); border-right: 1px solid #1f1f1f; }
+        
+        .hero-card {
+            background: linear-gradient(160deg, #111 0%, #050505 100%);
+            border: 1px solid #1f1f1f; border-top: 1px solid #2a2a2a;
+            border-radius: 1.5rem; position: relative; overflow: hidden;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Distintivos Modulares (Botões de Categoria) */
+        .skill-badge {
+            background: #0f0f0f; border: 1px solid #1f1f1f;
+            padding: 14px 24px; border-radius: 10px; display: inline-flex; 
+            align-items: center; gap: 12px; font-weight: 300; font-size: 0.9rem; 
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); color: #737373;
+        }
+        .skill-badge:hover { 
+            transform: translateY(-3px); color: #fff; background: #151515;
+            border-color: rgba(0, 230, 89, 0.5);
+            box-shadow: 0 10px 20px -5px rgba(0, 230, 89, 0.2);
+        }
+
+        /* Modal Imersiva do Laboratório */
+        .lab-overlay {
+            position: fixed; inset: 0; background: rgba(2, 2, 2, 0.98); 
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            z-index: 100; display: flex; flex-direction: column; align-items: center;
+            opacity: 0; pointer-events: none; transition: all 0.5s ease; 
+            transform: scale(1.02); overflow-y: auto;
+        }
+        .lab-overlay.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+        .lab-container { width: 100%; max-width: 1200px; min-height: 100%; display: flex; flex-direction: column; padding: 40px 24px; }
+
+        /* Mosaicos de Opções */
+        .option-btn { background: #0f0f0f; border: 1px solid #1f1f1f; color: #888; transition: all 0.2s; font-family: 'JetBrains Mono', monospace;}
+        .option-btn:hover { border-color: #444; color: #fff; background: #151515; padding-left: 2rem; }
+        .option-btn.selected { border-color: #00b3ff; color: #00b3ff; background: rgba(0, 179, 255, 0.05); font-weight: 600;}
+
+        /* Relógio Digital */
+        .digital-clock-display {
+            font-family: 'JetBrains Mono', monospace; font-size: 5.5rem; font-weight: 800; 
+            letter-spacing: 0.02em; color: #fff; text-shadow: 0 0 30px rgba(0,179,255,0.4);
+            background: #050505; padding: 20px 50px; border-radius: 20px;
+            border: 1px solid #1f1f1f; display: inline-block; position: relative;
+        }
+        .digital-clock-display::before {
+            content: ''; position: absolute; inset: 0; border-radius: 20px;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.9); pointer-events: none;
+        }
+
+        /* Sintaxe e Bugs */
+        .syntax-word {
+            background: #0f0f0f; border: 1px solid #2a2a2a; padding: 14px 28px; border-radius: 8px; 
+            font-weight: 400; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; 
+            color: #aaa; font-family: 'JetBrains Mono', monospace; margin: 5px;
+        }
+        .syntax-word:hover { border-color: #555; color: #fff; background: #1a1a1a; transform: translateY(-2px); }
+        .syntax-word.used { background: #1f1f1f; color: #333; border-color: #1f1f1f; transform: scale(0.95); pointer-events: none; }
+        
+        .build-slot {
+            padding: 14px 28px; border-radius: 8px; font-weight: 600; font-size: 1.1rem;
+            margin: 5px; background: #1a1a1a; color: #fff; border: 1px solid #444;
+            cursor: pointer; transition: all 0.2s; font-family: 'JetBrains Mono', monospace;
+        }
+        .build-slot:hover { background: #ff2a55; border-color: #ff2a55; }
+
+        .bug-word { padding: 8px 14px; margin: 0 2px; border-radius: 6px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; color: #999; }
+        .bug-word:hover { color: #fff; background: #1a1a1a; border-color: #444; }
+        .bug-word.selected { background: #ff2a55; color: #fff; border-color: #ff2a55; box-shadow: 0 0 20px rgba(255, 42, 85, 0.4); transform: scale(1.1); font-weight: 700;}
+
+        /* Botões de Ação Principais */
+        .btn-matrix {
+            background: #0f0f0f; color: #fff; border: 1px solid #2a2a2a; 
+            padding: 16px 40px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; 
+            letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; 
+            transition: all 0.3s ease; font-family: 'JetBrains Mono', monospace; position: relative;
+        }
+        .btn-matrix:hover:not(:disabled) { 
+            background: #fff; border-color: #fff; color: #000;
+            box-shadow: 0 0 30px rgba(255,255,255,0.2); 
+        }
+        .btn-matrix:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* HUD do Speaking Starter */
+        .teleprompter-hud {
+            background: rgba(0, 230, 89, 0.05);
+            border-left: 4px solid #00e659;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Feedback Absoluto */
+        .feedback-overlay {
+            position: fixed; inset: 0; background: rgba(5, 5, 5, 0.98); z-index: 200;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        .feedback-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .scanline {
+            position: fixed; top: 0; left: 0; width: 100%; height: 2px;
+            background: rgba(0, 179, 255, 0.15); opacity: 0.5;
+            pointer-events: none; z-index: 999; animation: scanline 7s linear infinite;
+        }
+    </style>
+</head>
+<body class="antialiased font-sans flex bg-wolf-base flex-col md:flex-row bg-grid">
+
+    <div class="scanline"></div>
+
+    <!-- CABEÇALHO MOBILE -->
+    <header class="md:hidden glass-panel w-full p-5 flex justify-between items-center z-20 border-b border-wolf-border">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-wolf-card flex items-center justify-center text-wolf-blue border border-wolf-blue/30">
+                <i class="fa-solid fa-clock"></i>
+            </div>
+            <span class="text-lg font-black tracking-widest text-white">WOLF<span class="text-wolf-blue">LABS</span></span>
+        </div>
+        <button class="text-white text-xl"><i class="fa-solid fa-bars"></i></button>
+    </header>
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="w-72 glass-panel flex flex-col py-10 px-8 flex-shrink-0 z-20 hidden md:flex">
+        <div class="flex items-center gap-4 mb-16 cursor-pointer group">
+            <div class="w-12 h-12 rounded-xl bg-wolf-card flex items-center justify-center text-wolf-blue text-xl border border-wolf-border group-hover:border-wolf-blue transition-all shadow-[0_0_15px_rgba(0,179,255,0.1)]">
+                <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <span class="text-2xl font-black tracking-widest text-white">WOLF<br><span class="text-wolf-blue text-sm">LABS</span></span>
+        </div>
+        
+        <nav class="flex flex-col gap-6 text-[#666]">
+            <a href="#" class="flex items-center gap-4 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] font-medium">
+                <i class="fa-solid fa-clock-rotate-left text-wolf-blue"></i> Chrono Sequence
+            </a>
+            <a href="#" class="flex items-center gap-4 hover:text-white transition-colors">
+                <i class="fa-solid fa-comments text-purple-500"></i> Active Conversation
+            </a>
+            <a href="#" class="flex items-center gap-4 hover:text-white transition-colors">
+                <i class="fa-solid fa-chart-simple text-wolf-green"></i> Performance
+            </a>
+        </nav>
+
+        <div class="mt-auto border-t border-wolf-border pt-6">
+            <div class="text-[0.65rem] font-mono text-[#555] uppercase tracking-widest flex items-center gap-2">
+                <span class="w-2 h-2 bg-wolf-blue rounded-full animate-pulse"></span> Engine Online
+            </div>
+        </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="flex-1 overflow-y-auto relative z-10 p-6 md:p-12 lg:p-20">
+        
+        <header class="mb-16 fade-in-up" style="animation-delay: 0.1s;">
+            <h1 class="text-4xl md:text-6xl font-black tracking-tighter text-white mb-3">Time & <span class="text-transparent bg-clip-text bg-gradient-to-r from-wolf-blue to-purple-500">Routines.</span></h1>
+            <p class="text-[0.7rem] font-mono text-wolf-textMuted uppercase tracking-[0.3em] flex items-center gap-3">
+                <i class="fa-solid fa-circle-nodes text-wolf-blue"></i> A1 Level // English Foundations
+            </p>
+        </header>
+
+        <div class="max-w-7xl mx-auto">
+            
+            <!-- SELEÇÃO DE MÓDULOS -->
+            <div class="mb-16 fade-in-up" style="animation-delay: 0.2s;">
+                <h3 class="text-[0.65rem] font-mono text-[#555] uppercase tracking-[0.3em] mb-6 pl-1 border-l-2 border-wolf-blue">Available Modules [30 Tasks]</h3>
+                <div class="flex flex-wrap gap-4">
+                    <button class="skill-badge hover:border-wolf-blue/50" onclick="openLab('scanner', 'Chrono Scanner')">
+                        <i class="fa-solid fa-stopwatch text-wolf-blue"></i> Chrono Scanner (6)
+                    </button>
+                    <!-- Módulo alterado para não dar a resposta na cara -->
+                    <button class="skill-badge hover:border-purple-500/50" onclick="openLab('analyzer', 'Routine Analyzer')">
+                        <i class="fa-solid fa-calendar-day text-purple-500"></i> Routine Analyzer (6)
+                    </button>
+                    <button class="skill-badge hover:border-orange-500/50" onclick="openLab('syntax', 'Syntax Builder')">
+                        <i class="fa-solid fa-cubes text-orange-500"></i> Syntax Builder (6)
+                    </button>
+                    <button class="skill-badge hover:border-wolf-error/50" onclick="openLab('bug', 'Bug Hunter')">
+                        <i class="fa-solid fa-bug text-wolf-error"></i> Bug Hunter (6)
+                    </button>
+                    <button class="skill-badge border-wolf-green/30 text-white bg-wolf-green/5 shadow-[0_0_15px_rgba(0,230,89,0.1)] hover:border-wolf-green" onclick="openLab('speaking', 'Conversation Arena')">
+                        <i class="fa-solid fa-headset text-wolf-green animate-pulse"></i> Conversation Arena (6)
+                    </button>
+                </div>
+            </div>
+
+            <!-- CARTÃO HERO -->
+            <div class="hero-card p-10 md:p-14 flex flex-col md:flex-row items-center gap-12 fade-in-up" style="animation-delay: 0.3s;">
+                <div class="w-40 h-40 md:w-56 md:h-56 rounded-full border border-[#1f1f1f] flex items-center justify-center flex-shrink-0 relative bg-[#050505]">
+                    <div class="absolute inset-0 rounded-full border border-[#1f1f1f] animate-[spin_10s_linear_infinite]"></div>
+                    <div class="absolute inset-3 border-t-2 border-wolf-blue/40 rounded-full animate-[spin_6s_ease-in-out_infinite]"></div>
+                    <i class="fa-regular fa-clock text-6xl md:text-7xl text-wolf-blue drop-shadow-[0_0_20px_rgba(0,179,255,0.5)] animate-float"></i>
+                </div>
+                
+                <div class="flex-grow text-center md:text-left">
+                    <h2 class="text-3xl md:text-5xl font-light mb-6 tracking-tight text-white">Own your <span class="font-bold">Schedule.</span></h2>
+                    <p class="text-[#888] text-sm md:text-base max-w-2xl mb-10 leading-relaxed font-light">
+                        Integrate chronological expressions: <strong class="text-white">o'clock, half past, quarter to/past</strong>. Construct your daily timeline using the preposition <em class="text-wolf-blue not-italic">"at"</em>. Prepare for active dialogue in the Conversation Arena.
+                    </p>
+                    <button onclick="openLab('full', 'Full Matrix Sequence')" class="btn-matrix">
+                        Initiate Full Sequence
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ==========================================
+         SISTEMA DE LABORATÓRIO (OVERLAY)
+         ========================================== -->
+    <div id="lab-overlay" class="lab-overlay">
+        <div class="lab-container">
+            <!-- Cabeçalho -->
+            <div class="flex justify-between items-center mb-8 border-b border-[#1f1f1f] pb-6">
+                <div class="flex items-center gap-5">
+                    <div class="w-12 h-12 bg-[#0f0f0f] rounded-lg flex items-center justify-center border border-[#1f1f1f] text-white">
+                        <i class="fa-solid fa-terminal text-xl text-wolf-blue"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-light tracking-tight text-white" id="lab-title">Module Name</h2>
+                        <div class="flex items-center gap-3 mt-1 font-mono text-[0.65rem] text-[#666] uppercase tracking-[0.2em]">
+                            Task <span id="q-current" class="text-wolf-blue font-bold">1</span> / <span id="q-total">10</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeLab()" class="text-[#555] hover:text-wolf-error bg-transparent w-10 h-10 rounded-full transition-all flex items-center justify-center text-2xl hover:bg-[#111]">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Barra de Progresso -->
+            <div class="w-full h-1 bg-[#111] mb-10 relative overflow-hidden rounded-full">
+                <div class="absolute top-0 left-0 h-full bg-wolf-blue transition-all duration-500 ease-out shadow-[0_0_15px_rgba(0,179,255,0.6)]" id="progress-bar" style="width: 0%;"></div>
+            </div>
+
+            <!-- Área de Exercício -->
+            <div id="exercise-area" class="flex-grow flex flex-col justify-center items-center w-full min-h-[400px]"></div>
+
+            <!-- Ação -->
+            <div class="mt-10 flex justify-end border-t border-[#1f1f1f] pt-6 w-full">
+                <button id="verify-btn" onclick="checkAnswer()" class="btn-matrix w-full md:w-auto" disabled>
+                    Validate Response
+                </button>
+            </div>
+        </div>
+
+        <!-- Ecrã de Feedback -->
+        <div id="feedback-overlay" class="feedback-overlay">
+            <div id="fb-icon" class="mb-8"></div>
+            <h2 id="fb-title" class="text-4xl md:text-6xl font-light tracking-tight mb-4 text-center text-white"></h2>
+            <div class="bg-[#0f0f0f] border border-[#1f1f1f] p-6 rounded-xl max-w-xl w-full text-center mb-10 shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+                <p id="fb-msg" class="text-base font-light text-[#aaa] font-mono"></p>
+            </div>
+            <button onclick="nextQuestion()" class="btn-matrix">
+                Next Parameter
+            </button>
+        </div>
+    </div>
+
+    <!-- Motor Lógico (Base de Dados Expandida) -->
+    <script>
+        const db = {
+            'scanner': [
+                { type: 'time', q: "What time is it?", display: "07:15", options: ["It's quarter past seven.", "It's half past seven.", "It's quarter to seven."], a: 0, feedback: "Time format verified: Quarter-past." },
+                { type: 'time', q: "What time is it?", display: "10:30", options: ["It's ten o'clock.", "It's half past ten.", "It's quarter to ten."], a: 1, feedback: "Time format verified: Half-past." },
+                { type: 'time', q: "What time is it?", display: "08:45", options: ["It's quarter past eight.", "It's quarter to nine.", "It's half past eight."], a: 1, feedback: "Calculated correctly: Quarter to the next hour." },
+                { type: 'time', q: "What time is it?", display: "12:00", options: ["It's twelve o'clock.", "It's midnight to twelve.", "It's half past twelve."], a: 0, feedback: "Exact hour identified." },
+                { type: 'time', q: "What time is it?", display: "03:15", options: ["It's quarter to three.", "It's three past quarter.", "It's quarter past three."], a: 2, feedback: "Time format verified: Quarter-past." },
+                { type: 'time', q: "What time is it?", display: "05:45", options: ["It's quarter to six.", "It's quarter to five.", "It's half past five."], a: 0, feedback: "Calculated correctly: Quarter to the next hour." }
+            ],
+            // ATUALIZAÇÃO IMPORTANTE: Agora o aluno SÓ VÊ O HORÁRIO. O ícone e o título são genéricos ("System Log"). 
+            // Ele tem de deduzir a rotina lógica (ex: 06:30 AM = I wake up).
+            'analyzer': [
+                { type: 'profile', title: "System Log 01", icon: "fa-terminal", c:"text-[#666]", desc: "06:30 AM", q: "Identify the logical routine:", options: ["I go to bed.", "I wake up.", "I have lunch."], a: 1, feedback: "Logic verified: Morning start time." },
+                { type: 'profile', title: "System Log 02", icon: "fa-terminal", c:"text-[#666]", desc: "07:30 AM", q: "Identify the logical routine:", options: ["I have dinner.", "I go to work.", "I have breakfast."], a: 2, feedback: "Logic verified: Morning meal time." },
+                { type: 'profile', title: "System Log 03", icon: "fa-terminal", c:"text-[#666]", desc: "12:30 PM", q: "Identify the logical routine:", options: ["I have breakfast.", "I have lunch.", "I go to sleep."], a: 1, feedback: "Logic verified: Midday meal time." },
+                { type: 'profile', title: "System Log 04", icon: "fa-terminal", c:"text-[#666]", desc: "05:00 PM", q: "Identify the logical routine:", options: ["I finish work.", "I wake up.", "I have breakfast."], a: 0, feedback: "Logic verified: End of working hours." },
+                { type: 'profile', title: "System Log 05", icon: "fa-terminal", c:"text-[#666]", desc: "08:00 PM", q: "Identify the logical routine:", options: ["I have dinner.", "I wake up.", "I have lunch."], a: 0, feedback: "Logic verified: Evening meal time." },
+                { type: 'profile', title: "System Log 06", icon: "fa-terminal", c:"text-[#666]", desc: "11:30 PM", q: "Identify the logical routine:", options: ["I go to work.", "I have breakfast.", "I go to bed."], a: 2, feedback: "Logic verified: Night rest time." }
+            ],
+            'syntax': [
+                { type: 'build', q: "Construct: I get up at seven o'clock.", words: ["I", "get", "up", "at", "seven", "o'clock."], a: ["I", "get", "up", "at", "seven", "o'clock."] },
+                { type: 'build', q: "Construct: She has lunch at half past one.", words: ["She", "has", "lunch", "at", "half", "past", "one."], a: ["She", "has", "lunch", "at", "half", "past", "one."] },
+                { type: 'build', q: "Construct: What time do you go to bed?", words: ["What", "time", "do", "you", "go", "to", "bed?"], a: ["What", "time", "do", "you", "go", "to", "bed?"] },
+                { type: 'build', q: "Construct: We eat dinner at quarter to eight.", words: ["We", "eat", "dinner", "at", "quarter", "to", "eight."], a: ["We", "eat", "dinner", "at", "quarter", "to", "eight."] },
+                { type: 'build', q: "Construct: The train leaves at quarter past ten.", words: ["The", "train", "leaves", "at", "quarter", "past", "ten."], a: ["The", "train", "leaves", "at", "quarter", "past", "ten."] },
+                { type: 'build', q: "Construct: Do you wake up at six o'clock?", words: ["Do", "you", "wake", "up", "at", "six", "o'clock?"], a: ["Do", "you", "wake", "up", "at", "six", "o'clock?"] }
+            ],
+            'bug': [
+                { type: 'hunt', q: "Find the Preposition Error:", sentence: ["I", "wake", "up", "in", "seven", "o'clock."], a: 3, fix: "at" },
+                { type: 'hunt', q: "Find the Spelling Error:", sentence: ["It", "is", "quarter", "pass", "two."], a: 3, fix: "past" },
+                { type: 'hunt', q: "Find the Grammar Error:", sentence: ["She", "have", "lunch", "at", "noon."], a: 1, fix: "has" },
+                { type: 'hunt', q: "Find the Logic Error:", sentence: ["It", "is", "half", "to", "eight."], a: 3, fix: "past" },
+                { type: 'hunt', q: "Find the Preposition Error:", sentence: ["I", "go", "to", "bed", "on", "ten", "o'clock."], a: 4, fix: "at" },
+                { type: 'hunt', q: "Find the Structure Error:", sentence: ["What", "time", "it", "is?"], a: 2, fix: "is it" }
+            ],
+            'speaking': [
+                { type: 'interview', q: "What time do you wake up?", icon: "fa-sun", c: "text-yellow-500", starter: "I wake up at..." },
+                { type: 'interview', q: "What time do you have breakfast?", icon: "fa-mug-saucer", c: "text-orange-400", starter: "I have breakfast at..." },
+                { type: 'interview', q: "What time do you go to work / school?", icon: "fa-briefcase", c: "text-blue-500", starter: "I go to work at..." },
+                { type: 'interview', q: "What time do you have lunch?", icon: "fa-utensils", c: "text-emerald-500", starter: "I have lunch at..." },
+                { type: 'interview', q: "What time do you have dinner?", icon: "fa-pizza-slice", c: "text-red-400", starter: "I have dinner at..." },
+                { type: 'interview', q: "What time do you go to bed?", icon: "fa-bed", c: "text-indigo-400", starter: "I go to bed at..." }
+            ]
+        };
+
+        db['full'] = [...db['scanner'], ...db['analyzer'], ...db['syntax'], ...db['bug'], ...db['speaking']];
+
+        let currentModule = [];
+        let currentIndex = 0;
+        let selectedOption = null;
+        let buildSelection = [];
+
+        function openLab(moduleId, title) {
+            if(!db[moduleId]) return;
+            currentModule = db[moduleId];
+            currentIndex = 0;
+            document.getElementById('lab-title').innerText = title;
+            document.getElementById('q-total').innerText = currentModule.length;
+            document.getElementById('lab-overlay').classList.add('active');
+            renderQuestion();
+        }
+
+        function closeLab() {
+            document.getElementById('lab-overlay').classList.remove('active');
+            document.getElementById('feedback-overlay').classList.remove('active');
+        }
+
+        function renderQuestion() {
+            const ex = currentModule[currentIndex];
+            const area = document.getElementById('exercise-area');
+            const btn = document.getElementById('verify-btn');
+            const progress = document.getElementById('progress-bar');
+            
+            btn.disabled = true;
+            btn.parentElement.classList.remove('hidden');
+            btn.innerHTML = 'Validate Content';
+            
+            selectedOption = null;
+            buildSelection = [];
+
+            document.getElementById('q-current').innerText = currentIndex + 1;
+            progress.style.width = `${((currentIndex) / currentModule.length) * 100}%`;
+
+            let html = '<div class="w-full max-w-4xl flex flex-col items-center fade-in-up">';
+
+            // TIPO 1: Relógio Digital
+            if (ex.type === 'time') {
+                html += `<div class="mb-12 text-center">
+                            <h2 class="text-xl md:text-2xl font-light mb-8 text-[#888] uppercase tracking-widest">${ex.q}</h2>
+                            <div class="digital-clock-display">
+                                <span class="absolute top-3 left-4 text-[0.45rem] text-wolf-blue opacity-50 tracking-[0.3em] font-sans">CHRONO.SYS</span>
+                                ${ex.display}
+                            </div>
+                         </div>
+                         <div class="flex flex-col gap-3 w-full max-w-lg px-4">`;
+                ex.options.forEach((opt, i) => {
+                    html += `<button onclick="selectOption(${i}, this)" class="option-btn text-left px-6 py-4 rounded-xl font-light text-lg w-full flex items-center gap-4">
+                                <i class="fa-solid fa-angle-right text-xs opacity-40"></i> ${opt}
+                             </button>`;
+                });
+                html += `</div>`;
+            }
+            
+            // TIPO 2: Analisador de Rotina (Agora apenas com o horário para dedução lógica)
+            else if (ex.type === 'profile') {
+                html += `
+                <div class="flex flex-col md:flex-row gap-10 items-center justify-center w-full px-4">
+                    <div class="bg-[#0f0f0f] border border-[#1f1f1f] rounded-2xl p-8 w-full max-w-[280px] text-center shadow-[0_15px_30px_rgba(0,0,0,0.5)]">
+                        <div class="w-16 h-16 bg-[#050505] rounded-full mx-auto mb-5 flex items-center justify-center text-2xl border border-[#1f1f1f]">
+                            <i class="fa-solid ${ex.icon} ${ex.c}"></i>
+                        </div>
+                        <h3 class="text-sm font-mono text-[#888] tracking-widest uppercase mb-2">${ex.title}</h3>
+                        <div class="font-mono text-3xl font-bold text-white mb-6 drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">${ex.desc}</div>
+                        <div class="h-1 w-full bg-[#1a1a1a] rounded overflow-hidden"><div class="h-full bg-purple-500 w-full animate-pulse-glow"></div></div>
+                    </div>
+                    <div class="flex-1 w-full">
+                        <h2 class="text-2xl font-light text-white mb-6 text-center md:text-left">${ex.q}</h2>
+                        <div class="flex flex-col gap-3">
+                            ${ex.options.map((opt, i) => `
+                                <button onclick="selectOption(${i}, this)" class="option-btn text-left px-6 py-4 rounded-xl font-light text-lg w-full flex items-center gap-3">
+                                    <i class="fa-solid fa-code-commit text-xs opacity-40"></i> ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            // TIPO 3: Construtor (Arrastar palavras)
+            else if (ex.type === 'build') {
+                html += `<h2 class="text-2xl md:text-3xl font-light mb-10 text-center text-white">${ex.q}</h2>`;
+                html += `<div id="build-zone" class="w-full min-h-[120px] bg-[#0a0a0a] border border-dashed border-[#333] rounded-xl p-6 flex flex-wrap justify-center items-center gap-2 mb-10 transition-all"></div>`;
+                html += `<div id="word-bank" class="flex flex-wrap justify-center gap-2 w-full max-w-2xl">`;
+                let shuffled = [...ex.words].sort(() => Math.random() - 0.5);
+                shuffled.forEach((word) => {
+                    html += `<div onclick="addToBuild(this)" class="syntax-word" data-word="${word.replace(/"/g, '&quot;')}">${word}</div>`;
+                });
+                html += `</div>`;
+                html += `<div class="text-center mt-8"><button onclick="renderQuestion()" class="text-[0.65rem] text-[#555] hover:text-wolf-error uppercase tracking-[0.2em] font-mono transition-colors"><i class="fa-solid fa-rotate-left mr-2"></i> Reset</button></div>`;
+            }
+
+            // TIPO 4: Caçador de Erros
+            else if (ex.type === 'hunt') {
+                html += `<div class="text-center mb-12">
+                            <h2 class="text-3xl md:text-4xl font-light text-white mb-4">${ex.q}</h2>
+                            <p class="text-xs font-mono uppercase tracking-widest text-wolf-error"><i class="fa-solid fa-triangle-exclamation mr-2"></i> Select the wrong word.</p>
+                         </div>`;
+                html += `<div class="bg-[#0a0a0a] border border-[#1f1f1f] p-10 rounded-xl w-full max-w-3xl text-center text-2xl font-mono text-[#aaa] shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] leading-loose">`;
+                ex.sentence.forEach((word, i) => {
+                    html += `<span onclick="selectBug(${i}, this)" class="bug-word inline-block">${word}</span>`;
+                });
+                html += `</div>`;
+            }
+
+            // TIPO 5: ARENA DE CONVERSAÇÃO (Entrevista simulada)
+            else if (ex.type === 'interview') {
+                btn.disabled = false;
+                btn.innerHTML = 'Complete Turn <i class="fa-solid fa-arrow-right ml-2"></i>';
+
+                html += `
+                <div class="w-full flex flex-col items-center">
+                    <div class="flex flex-col items-center mb-12">
+                        <div class="w-20 h-20 rounded-full bg-[#0a0a0a] flex items-center justify-center text-3xl mb-6 border border-[#1f1f1f] relative">
+                            <div class="absolute inset-0 rounded-full border border-wolf-green/30 animate-ping" style="animation-duration: 3s;"></div>
+                            <i class="fa-solid fa-robot text-wolf-textMuted"></i>
+                        </div>
+                        <div class="bg-[#111] border border-[#222] px-8 py-4 rounded-2xl relative">
+                            <div class="absolute -top-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-[#111] border-t border-l border-[#222] rotate-45"></div>
+                            <p class="text-2xl font-light text-white tracking-wide">"${ex.q}"</p>
+                        </div>
+                    </div>
+
+                    <div class="w-full max-w-2xl bg-[#0a0a0a] border border-[#1f1f1f] rounded-2xl p-8 text-center relative shadow-[0_20px_40px_rgba(0,0,0,0.5)]">
+                        <div class="absolute top-4 left-4 text-[0.6rem] text-wolf-green font-mono flex items-center gap-2 tracking-[0.2em] uppercase"><div class="w-2 h-2 bg-wolf-green rounded-full shadow-[0_0_8px_#00e659] animate-pulse"></div> Your Turn</div>
+                        
+                        <div class="mt-8 mb-8 text-6xl text-[#111] transition-colors duration-500" id="mic-icon">
+                            <i class="fa-solid fa-microphone"></i>
+                        </div>
+
+                        <button onclick="revealStarter()" id="reveal-btn" class="text-[0.75rem] font-mono text-[#666] hover:text-wolf-green tracking-[0.15em] uppercase transition-colors border-b border-transparent hover:border-wolf-green pb-1 mx-auto flex items-center gap-2">
+                            <i class="fa-solid fa-eye"></i> Need help? Reveal Speaking Starter
+                        </button>
+
+                        <div id="starter-hud" class="hidden teleprompter-hud mt-6 p-6 rounded-r-lg text-left border-y border-r border-[#1f1f1f]">
+                            <p class="text-[0.6rem] text-wolf-green mb-2 font-mono uppercase tracking-[0.2em]">Speaking Starter</p>
+                            <p class="text-2xl font-light text-white">" ${ex.starter} <span class="text-[#555]">[time]</span> "</p>
+                            <p class="text-xs text-[#666] mt-4 font-mono">Use your real routine time to complete the sentence.</p>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            html += '</div>';
+            area.innerHTML = html;
+        }
+
+        // Funções da Interface
+        function selectOption(index, el) {
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedOption = index;
+            document.getElementById('verify-btn').disabled = false;
+        }
+
+        function selectBug(index, el) {
+            document.querySelectorAll('.bug-word').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedOption = index;
+            document.getElementById('verify-btn').disabled = false;
+        }
+
+        function addToBuild(el) {
+            if(el.classList.contains('used')) return;
+            
+            const word = el.getAttribute('data-word');
+            const zone = document.getElementById('build-zone');
+            const btn = document.getElementById('verify-btn');
+            const ex = currentModule[currentIndex];
+            
+            el.classList.add('used');
+            
+            const slot = document.createElement('div');
+            slot.className = 'build-slot';
+            slot.innerText = word;
+            slot.onclick = function() {
+                zone.removeChild(slot);
+                el.classList.remove('used');
+                buildSelection = buildSelection.filter(w => w !== word);
+                btn.disabled = true;
+                zone.style.borderColor = '#333';
+            };
+            
+            zone.appendChild(slot);
+            buildSelection.push(word);
+
+            if (buildSelection.length === ex.words.length) {
+                btn.disabled = false;
+                zone.style.borderColor = '#00b3ff';
+            }
+        }
+
+        // Revelar o HUD de Speaking Starter
+        function revealStarter() {
+            document.getElementById('starter-hud').classList.remove('hidden');
+            document.getElementById('reveal-btn').classList.add('hidden');
+            document.getElementById('mic-icon').classList.replace('text-[#111]', 'text-wolf-green');
+        }
+
+        // Motor de Validação
+        function checkAnswer() {
+            const ex = currentModule[currentIndex];
+            let isCorrect = false;
+
+            if (ex.type === 'time' || ex.type === 'profile' || ex.type === 'hunt') {
+                isCorrect = (selectedOption === ex.a);
+            } else if (ex.type === 'build') {
+                isCorrect = JSON.stringify(buildSelection) === JSON.stringify(ex.a);
+            } else if (ex.type === 'interview') {
+                isCorrect = true;
+            }
+
+            if (isCorrect) {
+                showFeedback(true, ex.feedback || "Syntax aligned correctly. Progression authorized.");
+            } else {
+                showFeedback(false, "Anomaly detected. Review time parameters and the logic structure.");
+            }
+        }
+
+        // Ecrã de Feedback
+        function showFeedback(isSuccess, msg) {
+            const overlay = document.getElementById('feedback-overlay');
+            
+            if(isSuccess) {
+                document.getElementById('fb-icon').innerHTML = `<div class="w-24 h-24 bg-[#0a0a0a] rounded-full flex items-center justify-center border border-wolf-green/50 shadow-[0_0_30px_rgba(0,230,89,0.2)]"><i class="fa-solid fa-check text-4xl text-wolf-green"></i></div>`;
+                document.getElementById('fb-title').innerText = "Valid";
+                document.getElementById('fb-title').className = "text-5xl font-bold tracking-tight mb-4 text-center text-white";
+                document.getElementById('fb-msg').innerText = msg;
+                overlay.classList.add('active');
+            } else {
+                document.getElementById('fb-icon').innerHTML = `<div class="w-24 h-24 bg-[#0a0a0a] rounded-full flex items-center justify-center border border-wolf-error/50 shadow-[0_0_30px_rgba(255,42,85,0.2)]"><i class="fa-solid fa-xmark text-4xl text-wolf-error"></i></div>`;
+                document.getElementById('fb-title').innerText = "Error";
+                document.getElementById('fb-title').className = "text-5xl font-bold tracking-tight mb-4 text-center text-wolf-error";
+                document.getElementById('fb-msg').innerText = msg;
+                overlay.classList.add('active');
+                
+                const area = document.getElementById('exercise-area');
+                area.style.transform = "translateX(-10px)";
+                setTimeout(() => area.style.transform = "translateX(10px)", 100);
+                setTimeout(() => area.style.transform = "translateX(0)", 200);
+            }
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedback-overlay').classList.remove('active');
+            currentIndex++;
+            if (currentIndex < currentModule.length) {
+                renderQuestion();
+            } else {
+                showFinal();
+            }
+        }
+
+        // Ecrã de Conclusão Final
+        function showFinal() {
+            document.getElementById('progress-bar').style.width = "100%";
+            document.getElementById('verify-btn').parentElement.classList.add('hidden');
+
+            document.getElementById('exercise-area').innerHTML = `
+                <div class="text-center fade-in-up flex flex-col items-center py-10 w-full max-w-2xl">
+                    <div class="w-28 h-28 border border-[#1f1f1f] rounded-full flex items-center justify-center mb-8 bg-[#0a0a0a] shadow-[0_0_50px_rgba(0,179,255,0.2)] relative">
+                        <div class="absolute inset-0 rounded-full border border-wolf-blue/40 animate-ping" style="animation-duration: 3s;"></div>
+                        <i class="fa-solid fa-award text-5xl text-wolf-blue"></i>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-light text-white mb-4 tracking-tight">Sequence <span class="font-bold text-wolf-blue">Complete</span></h1>
+                    <p class="text-[#888] text-sm leading-relaxed mb-10 font-light">
+                        Chronological parameters integrated successfully. You are now authorized to discuss daily routines and schedules in standard English format.
+                    </p>
+                    
+                    <div class="w-full bg-[#0f0f0f] border border-[#1f1f1f] p-8 rounded-xl text-left mb-10">
+                        <h4 class="text-[#555] uppercase text-[0.6rem] tracking-[0.3em] font-mono mb-6 pb-3 border-b border-[#1f1f1f]">Module Diagnostics</h4>
+                        <ul class="text-sm text-[#999] space-y-4 font-mono">
+                            <li class="flex justify-between items-center">
+                                <span>Time Formats (Past/To/Half)</span> 
+                                <span class="text-white bg-[#1a1a1a] px-2 py-1 rounded">100%</span>
+                            </li>
+                            <li class="flex justify-between items-center">
+                                <span>Preposition "At" Usage</span> 
+                                <span class="text-white bg-[#1a1a1a] px-2 py-1 rounded">VERIFIED</span>
+                            </li>
+                            <li class="flex justify-between items-center">
+                                <span>Conversation Confidence</span> 
+                                <span class="text-wolf-green font-bold drop-shadow-[0_0_5px_rgba(0,230,89,0.5)]">READY</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <button onclick="closeLab()" class="btn-matrix">
+                        Return to Main Console
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
